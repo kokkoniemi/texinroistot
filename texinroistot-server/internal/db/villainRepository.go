@@ -746,7 +746,7 @@ func (v *villainRepo) hydrateVillains(villains []*Villain, villainIDs []int) err
 	return nil
 }
 
-const selectVillainsByStoryHashSQL = `
+var selectVillainsByStoryHashSQL = `
 SELECT
 	COALESCE(v.id, 0),
 	COALESCE(v.hash, ''),
@@ -777,16 +777,25 @@ LEFT JOIN villains_in_stories AS vis ON vis.story = s.id
 LEFT JOIN villains AS v ON v.id = vis.villain AND v.version = s.version
 WHERE s.hash = $1
 AND s.version = $2
+-- by last name, then first name (the names the story gives, else the
+-- villain's own), ethnic name, nickname, rank and code name; a villain
+-- without one of these comes after those with it
 ORDER BY
-	NULLIF(regexp_replace(lower(
-		CASE WHEN ` + storyVillainHasNameSQL + `
-			THEN COALESCE(array_to_string(vis.first_names, ' '), '') || COALESCE(vis.last_name, '')
-			ELSE COALESCE(array_to_string(v.first_names, ' '), '') || COALESCE(v.last_name, '')
-		END
-	), '[[:punct:][:space:]]+', '', 'g'), '') ASC NULLS LAST,
+	` + storySortKeySQL(`CASE WHEN `+storyVillainHasNameSQL+` THEN vis.last_name ELSE v.last_name END`) + ` ASC NULLS LAST,
+	` + storySortKeySQL(`CASE WHEN `+storyVillainHasNameSQL+` THEN array_to_string(vis.first_names, ' ') ELSE array_to_string(v.first_names, ' ') END`) + ` ASC NULLS LAST,
+	` + storySortKeySQL(`array_to_string(vis.other_names, ' ')`) + ` ASC NULLS LAST,
+	` + storySortKeySQL(`array_to_string(vis.nicknames, ' ')`) + ` ASC NULLS LAST,
+	` + storySortKeySQL(`array_to_string(COALESCE(vis.ranks, v.ranks), ' ')`) + ` ASC NULLS LAST,
+	` + storySortKeySQL(`array_to_string(vis.code_names, ' ')`) + ` ASC NULLS LAST,
 	v.id ASC,
 	vis.id ASC;
 `
+
+// storySortKeySQL is a name as a sort key: in lower case without spaces and
+// punctuation, NULL when empty.
+func storySortKeySQL(expr string) string {
+	return `NULLIF(regexp_replace(lower(COALESCE(` + expr + `, '')), '[[:punct:][:space:]]+', '', 'g'), '')`
+}
 
 // storyVillainHasNameSQL is true when a story gives the villain a name of its
 // own, which then replaces the villain's name in that story.
