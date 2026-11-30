@@ -35,8 +35,6 @@
 </svelte:head>
 
 <section class="info-page">
-	<h1 class="on-wall">Info</h1>
-
 	<!-- Wide screens: the whole text on one torn paper notice, as on the front page. -->
 	<div class="info-whole">
 		<PaperNotice maxWidth="46rem" tornCorners={false}>

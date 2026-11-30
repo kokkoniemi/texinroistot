@@ -501,6 +501,12 @@ const entries: Entry[] = [
 		label: 'Kuka oli oikea Bannackin sheriffi ja Viattomien koplan pomo?'
 	},
 	{
+		names: ['de Lafayette'],
+		rank: 'Paroni',
+		url: 'https://en.wikipedia.org/wiki/Baron_Samedi',
+		label: 'Mikä tai kuka oikeastaan on Baron Samedi?'
+	},
+	{
 		names: ['Charley Harrison'],
 		url: 'https://sites.rootsweb.com/~wytttp/black_sheep/duncan_blackburn.htm',
 		label: 'Kuka oli oikea Tom Blackburn?',

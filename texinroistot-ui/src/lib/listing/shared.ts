@@ -625,6 +625,10 @@ export type MentionTarget = {
 	texts?: string[];
 	// the villain has a rank ("Kapteeni Tom")
 	ranked?: boolean;
+	// the villain is a boss or leader by their role ("koplan pomo")
+	boss?: boolean;
+	// the villain leads in some way, also as a deputy ("varapomo")
+	leader?: boolean;
 };
 export type MentionSegment = TextSegment & { mention?: string };
 
@@ -662,7 +666,14 @@ function mentionNames(
 		])
 		.filter(Boolean)
 		.flatMap(spellings);
-	const lastNames = spellings((villain.lastName ?? '').trim()).filter(Boolean);
+	// a long surname is often shortened to its part before "de" and the like:
+	// "Ibanezin" is Don Cesare Ibanez de Villa Hermosa
+	const lastNames = spellings((villain.lastName ?? '').trim())
+		.filter(Boolean)
+		.flatMap((name) => {
+			const short = name.match(/^(\S.*?)\s+(?:de|del|della|di|da|von|van|y)\s+\S/u)?.[1];
+			return short ? [name, short] : [name];
+		});
 	// The rank is part of the name in a text: "Don Felipen", "Kapteeni Garridon";
 	// it may also be written in lower case ("don Felipen").
 	const ranks = trimmed(villain.ranks).flatMap((rank) => {
@@ -698,8 +709,16 @@ function mentionNames(
 		...trimmed(appearance?.otherNames),
 		...trimmed(appearance?.codeNames)
 	]) {
-		names.add(name);
-		firstNamesAlone.delete(name);
+		// with the rank too: "poppamies Nanan"
+		for (const ranked of withRanks(name)) {
+			names.add(ranked);
+			firstNamesAlone.delete(ranked);
+		}
+	}
+	// a villain known only by a title is named by it ("Mambon käskystä"),
+	// capitalised as in the data
+	if (names.size === 0) {
+		for (const rank of trimmed(villain.ranks)) names.add(rank);
 	}
 	const long = (name: string) => name.length >= MIN_MENTION_NAME_LENGTH;
 	return {
@@ -720,7 +739,11 @@ export function storyMentionTargets(
 			text.replace(/<\/?i>/g, '')
 		);
 		const ranked = (villain.ranks ?? []).some((rank) => rank.trim() !== '');
-		return { key: villain.hash, names, firstNames, lastNames, texts, ranked };
+		const boss = (appearance?.roles ?? []).some((role) =>
+			/(?:^|[^\p{L}])(?:pomo|johtaja)/iu.test(role.replace(/<\/?i>/g, ''))
+		);
+		const leader = (appearance?.roles ?? []).some((role) => /pomo|johtaja/iu.test(role));
+		return { key: villain.hash, names, firstNames, lastNames, texts, ranked, boss, leader };
 	});
 }
 
@@ -749,6 +772,10 @@ function looksFinnish(word: string): boolean {
 // "serkuksena", "rikollisperheen", "suvun"; not "sukulainen", one relative).
 const SIBLING_GROUP =
 	/^\s+\p{L}*(veljeks|veljess|veljest|sisaruks|sisarust|serkuks|serkus|perhe|suvu|suku(?!lai)|klaani)/iu;
+
+// A business named by a surname, whose owner need not be the villain:
+// "Morganin teatterin jäsen" (John Morgan's theatre, not Eva Morgan).
+const BUSINESS = /^\s+(teatter|sirku)/iu;
 
 const KINSHIP = [
 	'veli',
@@ -849,6 +876,11 @@ function wordStems(word: string): string[] {
 	// -is also takes -ikse- ("Mustavaris" -> "Mustavariks(en)"), besides -ii-
 	// ("Kaunis" -> "Kaunii(n)")
 	if (/[^aeiouyäö]is$/u.test(word)) stems.push(word.replace(/is$/u, 'iks'));
+	// a common word in -ar or -är takes -e-, the consonant before in the strong
+	// grade: "tytär" -> "tyttäre(n)", "sisar" -> "sisare(n)"
+	if (/^\p{Ll}.*[aä]r$/u.test(word)) {
+		stems.push(`${word.replace(/([aeiouyäö])([kpt])([aä]r)$/u, '$1$2$2$3')}e`);
+	}
 	// a word ending in a vowel and -s with a long vowel stem has the consonant
 	// before it in the strong grade: "Kuningas" -> "Kuninkaa(n)", "Rikas" ->
 	// "Rikkaa(n)", "Hidas" -> "Hitaa(n)", "Varvas" -> "Varpaa(n)"
@@ -940,7 +972,11 @@ function namedAlone(text: string, name: string): boolean {
 				: `(?:${wordStems(word).map(inflectedForm).join('|')})`
 		)
 		.join(' ');
-	return new RegExp(`(^|[^\\p{L}])${inflected}(?![\\p{L}'])(?!\\s+\\p{Lu})`, 'u').test(text);
+	// nor a place ("San Estebanin linnoitus")
+	return new RegExp(
+		`(^|[^\\p{L}])(?<!(?:San|Santa|Fort)\\s+)${inflected}(?![\\p{L}'])(?!\\s+\\p{Lu})`,
+		'u'
+	).test(text);
 }
 
 function escapeRegExp(value: string): string {
@@ -1044,7 +1080,7 @@ export function mentionSegments(
 			key: nameOwner(name, keys),
 			relative: keys.size > 1 ? relativeOf([...keys]) : null
 		}))
-		.filter((entry) => entry.key !== null || entry.relative !== null)
+		// a name shared with no owner is kept for a gang named by it (see below)
 		.sort((a, b) => b.name.length - a.name.length);
 	const isFirstNameAlone = (key: string, name: string) => firstNamesAlone.has(`${key}\n${name}`);
 	const isLastNameAlone = (key: string, name: string) =>
@@ -1146,17 +1182,51 @@ export function mentionSegments(
 				// rosvoveljeksistä", "Santanan serkuksena"; a full name still is the
 				// villain ("Jack Thunderin Perheen", a gang named after him)
 				if (!name.includes(' ') && SIBLING_GROUP.test(segment.text.slice(end))) continue;
+				if (!name.includes(' ') && BUSINESS.test(segment.text.slice(end))) continue;
 				// next to a word of kinship, the relative of the same surname
 				// a name after "San", "Santa" or "Fort" is a place: "San Estebanin
 				// linnoituksen" is not Esteban de Queretaro
 				if (/(?:^|[^\p{L}])(?:San|Santa|Fort)\s+$/u.test(segment.text.slice(0, start))) continue;
+				// a gang named by a surname several villains share is its boss's:
+				// "Garrasin koplan" is Diego Garras, "koplan pomo"; not a gang named by
+				// the family in the plural ("Durbinien koplan")
+				if (
+					!name.includes(' ') &&
+					!/^(?:t|it|ien|jen|iden)$/u.test(match[2].slice(name.length)) &&
+					/^\s+\p{L}*(?:kopla|jengi)/iu.test(segment.text.slice(end))
+				) {
+					const bosses = targets.filter(
+						(target) => target.boss && (target.lastNames ?? []).some((last) => last === name)
+					);
+					const sharers = targets.filter((target) =>
+						(target.lastNames ?? []).some((last) => last === name)
+					);
+					// brothers leading together (Clyde Hogan the boss, Stan his deputy)
+					// make it a family gang, not one boss's
+					const leaders = sharers.filter((target) => target.leader);
+					if (sharers.length > 1 && bosses.length === 1 && leaders.length === 1) {
+						if (bosses[0].key !== selfKey) taken.push({ start, end, key: bosses[0].key });
+						continue;
+					}
+				}
 				const nearKin = kinshipNear(segment.text.slice(0, start), segment.text.slice(end));
 				const key = relative && nearKin ? relative : owner;
 				if (!key) continue;
 				// the villain's own surname alone, with no word of kinship, is their
 				// family or gang, not the relative: "Hoganin koplan pomo" in Clyde
 				// Hogan's text is not Stan Hogan
-				if (!nearKin && isLastNameAlone(key, name) && selfLastNames.includes(name.toLowerCase())) {
+				// Hogan's text is not Stan Hogan; nor are the children or siblings in
+				// the plural, of whom the villain is one ("yhtenä Clantonin pojista"
+				// in a Clanton's text)
+				const pluralKin =
+					/^\s+(?:poj(?:at|i)|velje(?:t|ksi)|velji|sisko(?:t|j|i)|sisar(?:et|i)|tyttär(?:et|i))/iu.test(
+						segment.text.slice(end)
+					);
+				if (
+					(!nearKin || pluralKin) &&
+					isLastNameAlone(key, name) &&
+					selfLastNames.includes(name.toLowerCase())
+				) {
 					continue;
 				}
 				if (isFirstNameAlone(key, name) && otherSurnameFollows(key, segment.text.slice(end))) {
@@ -1175,6 +1245,8 @@ export function mentionSegments(
 				// an English word with an apostrophe ending of its own is another
 				// word: "Jackal's Creekissä" is not Jack
 				if (ending !== '' && /^'\p{L}/u.test(segment.text.slice(end))) continue;
+				// a Spanish diminutive is another name: "Juanito" is not Juan
+				if (/^i(?:t|c|ll)[oa]/u.test(ending)) continue;
 				// a surname in the plural is the family, not one of them:
 				// "Standishit tekivät sopimuksen", "Pattersonien talossa"
 				if (isLastNameAlone(key, name) && /^(?:t|it|ien|jen|iden)$/u.test(ending)) continue;
@@ -1203,6 +1275,29 @@ export function mentionSegments(
 		}
 	}
 	return segments;
+}
+
+// A villain is linked only at their first mention on a card: the later ones
+// (also those after the keys linked before, in the card's role text) are
+// plain text.
+export function firstMentions(
+	segments: MentionSegment[],
+	linkedBefore: string[] = []
+): MentionSegment[] {
+	const seen = new Set(linkedBefore);
+	return segments.map((segment) => {
+		if (!segment.mention) return segment;
+		if (seen.has(segment.mention)) return { text: segment.text, italic: segment.italic };
+		seen.add(segment.mention);
+		return segment;
+	});
+}
+
+// The villains a text links to.
+export function mentionedKeys(text: string, targets: MentionTarget[], selfKey: string): string[] {
+	return mentionSegments(text, targets, selfKey).flatMap((segment) =>
+		segment.mention ? [segment.mention] : []
+	);
 }
 
 // Opens an external page (e.g. an author's Wikipedia article) in a window of

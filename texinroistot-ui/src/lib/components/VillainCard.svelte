@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { createEventDispatcher, getContext } from 'svelte';
-	import { hasValues, joinValues } from '$lib/listing/shared';
+	import { hasValues, joinValues, mentionedKeys } from '$lib/listing/shared';
 	import type { MentionTarget } from '$lib/listing/shared';
 	import { REMEMBER_STORY_LIST, villainStoryList } from '$lib/listing/storyLists';
 	import type { RememberStoryList } from '$lib/listing/storyLists';
@@ -68,6 +68,9 @@
 					text={joinValues(destiny, '-', '; ')}
 					targets={mentionTargets}
 					selfKey={villainKey}
+					linkedBefore={hasValues(roles)
+						? mentionedKeys(joinValues(roles, '-', '; '), mentionTargets, villainKey)
+						: []}
 					on:mention
 				/>{:else}<ItalicText text={joinValues(destiny, '-', '; ')} />{/if}
 		</p>
