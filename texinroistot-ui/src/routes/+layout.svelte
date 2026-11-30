@@ -28,35 +28,37 @@
 
 {#if $page.url.pathname !== '/julkaisematon'}
 	<header class="site-header">
-		<a class="brand" href="/">
-			<img src="/tex-logo.jpg" alt="" class="brand-logo" />
-			<span class="brand-text">
-				<span class="brand-title">Texin roistot</span>
-				<span class="brand-subtitle"
-					>Lierot, kelmit ja lurjukset <span class="subtitle-end">Tex Willer -sarjakuvassa</span
-					></span
-				>
-			</span>
-		</a>
-		<nav aria-label="Päävalikko">
-			<ul class="top-menu">
-				<li class:active={$page.url.pathname === '/'}>
-					<a href="/">Etusivu</a>
-				</li>
-				<li class:active={$page.url.pathname === '/roistot'}>
-					<a href="/roistot?sort=random&publication=fi">Roistot</a>
-				</li>
-				<li class:active={$page.url.pathname === '/tarinat'}>
-					<a href="/tarinat">Tarinat</a>
-				</li>
-				<li class:active={$page.url.pathname === '/tekijat'}>
-					<a href="/tekijat">Tekijät</a>
-				</li>
-				<li class:active={$page.url.pathname === '/info'}>
-					<a href="/info">Info</a>
-				</li>
-			</ul>
-		</nav>
+		<div class="header-inner">
+			<a class="brand" href="/">
+				<img src="/tex-logo.jpg" alt="" class="brand-logo" />
+				<span class="brand-text">
+					<span class="brand-title">Texin roistot</span>
+					<span class="brand-subtitle"
+						>Lierot, kelmit ja lurjukset <span class="subtitle-end">Tex Willer -sarjakuvassa</span
+						></span
+					>
+				</span>
+			</a>
+			<nav aria-label="Päävalikko">
+				<ul class="top-menu">
+					<li class:active={$page.url.pathname === '/'}>
+						<a href="/">Etusivu</a>
+					</li>
+					<li class:active={$page.url.pathname === '/roistot'}>
+						<a href="/roistot?sort=random&publication=fi">Roistot</a>
+					</li>
+					<li class:active={$page.url.pathname === '/tarinat'}>
+						<a href="/tarinat">Tarinat</a>
+					</li>
+					<li class:active={$page.url.pathname === '/tekijat'}>
+						<a href="/tekijat">Tekijät</a>
+					</li>
+					<li class:active={$page.url.pathname === '/info'}>
+						<a href="/info">Info</a>
+					</li>
+				</ul>
+			</nav>
+		</div>
 	</header>
 {/if}
 
@@ -105,6 +107,12 @@
 		padding: 0.9rem 1.5rem 0;
 	}
 
+	/* the logo, texts and tabs in the same column as the front page's paper */
+	.header-inner {
+		max-width: 40rem;
+		margin: 0 auto;
+	}
+
 	.brand {
 		display: inline-flex;
 		align-items: center;
@@ -150,18 +158,20 @@
 		margin: 0.9rem 0 0;
 		padding: 0;
 		display: flex;
-		flex-wrap: wrap;
+		/* the five tabs on one row, as wide as the paper below */
+		flex-wrap: nowrap;
 		gap: 0.35rem;
 	}
 
 	.top-menu li {
 		margin-bottom: -3px;
+		flex: 1 1 0;
+		min-width: 0;
 	}
 
 	.top-menu li a {
 		display: block;
-		min-width: 6.5rem;
-		padding: 0.55rem 1rem;
+		padding: 0.55rem 0.5rem;
 		text-align: center;
 		font-family: var(--font-display);
 		letter-spacing: 0.03em;
@@ -209,6 +219,20 @@
 	@media (max-width: 640px) {
 		.site-header {
 			padding: 0.75rem 0.75rem 0;
+		}
+
+		/* the texts centred on the screen, the logo to their left */
+		.brand {
+			display: grid;
+			grid-template-columns: 1fr auto 1fr;
+		}
+
+		.brand-logo {
+			justify-self: end;
+		}
+
+		.brand-text {
+			text-align: center;
 		}
 
 		.brand-logo {

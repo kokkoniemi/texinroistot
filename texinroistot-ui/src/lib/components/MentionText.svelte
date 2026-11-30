@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
-	import { mentionSegments } from '$lib/listing/shared';
+	import { firstMentions, mentionSegments } from '$lib/listing/shared';
 	import type { MentionTarget } from '$lib/listing/shared';
 
 	// A role or destiny text with italic markup, where names of the story's
@@ -9,10 +9,12 @@
 	export let targets: MentionTarget[];
 	// The villain whose text this is; its own names are not linked.
 	export let selfKey: string;
+	// Villains already linked earlier on the card: linked only once.
+	export let linkedBefore: string[] = [];
 
 	const dispatch = createEventDispatcher<{ mention: string }>();
 
-	$: segments = mentionSegments(text, targets, selfKey);
+	$: segments = firstMentions(mentionSegments(text, targets, selfKey), linkedBefore);
 </script>
 
 {#each segments as segment, index (index)}{#if segment.mention}{@const key = segment.mention}<button

@@ -6,6 +6,7 @@
 		firstEditionTitle,
 		hasValues,
 		joinValues,
+		mentionedKeys,
 		nonItalianTitlesByFirstPublication,
 		paginationTokens,
 		publicationSummaryFromPublications,
@@ -415,6 +416,13 @@
 										text={joinValues(appearance?.destiny, '-', '; ')}
 										targets={mentionTargets}
 										selfKey={villain.hash}
+										linkedBefore={hasValues(appearance?.roles)
+											? mentionedKeys(
+													joinValues(appearance?.roles, '-', '; '),
+													mentionTargets,
+													villain.hash
+												)
+											: []}
 										on:mention={(e) => openMention(stories[0], e.detail)}
 									/>{:else}<ItalicText text={joinValues(appearance?.destiny, '-', '; ')} />{/if}
 							</p>
