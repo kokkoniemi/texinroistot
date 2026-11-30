@@ -1247,6 +1247,8 @@ export function mentionSegments(
 				if (ending !== '' && /^'\p{L}/u.test(segment.text.slice(end))) continue;
 				// a Spanish diminutive is another name: "Juanito" is not Juan
 				if (/^i(?:t|c|ll)[oa]/u.test(ending)) continue;
+				// a people named like the villain: "Yaqui-intiaani" is not Yaqui
+				if (/^-intiaan/iu.test(segment.text.slice(end))) continue;
 				// a surname in the plural is the family, not one of them:
 				// "Standishit tekivät sopimuksen", "Pattersonien talossa"
 				if (isLastNameAlone(key, name) && /^(?:t|it|ien|jen|iden)$/u.test(ending)) continue;
