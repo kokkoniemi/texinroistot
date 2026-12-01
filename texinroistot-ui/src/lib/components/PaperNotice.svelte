@@ -17,6 +17,17 @@
 	// Chunks torn off two corners (top right and bottom left); without them
 	// the corners are whole and sharp.
 	export let tornCorners = true;
+	// The size of the two tears (1 = as drawn, 0.5 = half as deep and wide).
+	export let tearSize = 1;
+	// The fold creases as a light map (see .notice-sheet); the front page's
+	// paper is folded just once each way.
+	export let folds = '/paper-folds-light.webp';
+	// The folds over the content too (pictures, text), as on a real folded
+	// sheet, rather than only on the bare paper behind it.
+	export let foldsOver = false;
+	// Where the fold image sits sideways (CSS background position): a larger
+	// percentage moves the folds to the left.
+	export let foldsX = '50%';
 
 	// Browsers draw a filtered element into one image of limited size, and a
 	// phone's pixels are small: a tall notice (the Info page on a phone) went
@@ -36,6 +47,7 @@
 <div
 	class="paper-notice"
 	class:plain
+	class:folds-over={foldsOver}
 	style:max-width={maxWidth}
 	style:rotate={tilt ? `${tilt}deg` : undefined}
 	style:--tear-x="{tearX}%"
@@ -43,6 +55,9 @@
 	style:--left-tear={tearSide === 'left' ? 1 : 0}
 	style:--right-tear={tearSide === 'right' ? 1 : 0}
 	style:--corner={tornCorners ? 1 : 0}
+	style:--tear={tearSize}
+	style:--folds="url('{folds}')"
+	style:--folds-x={foldsX}
 	bind:clientHeight={noticeHeight}
 >
 	<!-- The paper: a clipped sheet (torn corners) frayed by the #ragged-edge filter. -->
@@ -54,6 +69,11 @@
 	<div class="notice-content">
 		<slot />
 	</div>
+
+	{#if foldsOver}
+		<!-- the folds laid over the content (hard-light: grey leaves it as it is) -->
+		<div class="notice-folds" aria-hidden="true"></div>
+	{/if}
 
 	<!-- Nailed to the wall: nail heads clear of the torn corners. -->
 	<span class="nail nail-top-left" aria-hidden="true"></span>
@@ -71,9 +91,9 @@
 		filter: drop-shadow(4px 10px 12px rgba(15, 8, 3, 0.6));
 	}
 
-	/* An old square cut nail, hammered in a little crooked: rust has run
-	   down from it (::before), the rusty, uneven
-	   iron head sits on top (::after). */
+	/* An old square cut nail, hammered in a little crooked: a faint trace of
+	   rust has run down from it (::before), the rusty, uneven iron head sits
+	   on top (::after). */
 	.nail {
 		position: absolute;
 		width: 12px;
@@ -89,12 +109,12 @@
 		width: 48px;
 		height: 66px;
 		background:
-			/* rust run down the paper */ linear-gradient(
+			/* a faint rust run down the paper */ linear-gradient(
 				to bottom,
-				rgba(115, 55, 18, 0.5),
+				rgba(115, 55, 18, 0.3),
 				rgba(115, 55, 18, 0)
 			)
-			50% 24px / 5px 34px no-repeat;
+			50% 24px / 4px 28px no-repeat;
 	}
 
 	.nail::after {
@@ -162,7 +182,7 @@
 		   paper as it is), on the paper image of the cards; ready images rather
 		   than SVG filters, which a phone computed slowly (app.css) */
 		background:
-			url('/paper-folds-light.webp') center / cover no-repeat,
+			var(--folds) var(--folds-x) center / cover no-repeat,
 			url('/paper-sheet.webp') 0 0 / 840px 840px repeat var(--page-bg);
 		background-blend-mode: hard-light, normal;
 		box-shadow:
@@ -171,43 +191,65 @@
 		clip-path: var(--torn);
 	}
 
-	/* the torn outline of the sheet, shared by its plain shadow */
-	.notice-paper {
+	/* with the folds over the content, the sheet itself is plain paper */
+	.folds-over .notice-sheet {
+		background: url('/paper-sheet.webp') 0 0 / 840px 840px repeat var(--page-bg);
+		background-blend-mode: normal;
+	}
+
+	/* the print breaks at the horizontal fold */
+	.folds-over .notice-content {
+		filter: url(#fold-break);
+	}
+
+	.notice-folds {
+		position: absolute;
+		inset: 0;
+		background: var(--folds) var(--folds-x) center / cover no-repeat;
+		mix-blend-mode: hard-light;
+		pointer-events: none;
+		clip-path: var(--torn);
+	}
+
+	/* the torn outline of the sheet, shared by its plain shadow and the folds
+	   laid over the content */
+	.notice-paper,
+	.notice-folds {
 		--torn: polygon(
 			0 0,
 			/* a slanting tear down from the top edge */ var(--tear-x) 0,
-			calc(var(--tear-x) + 9px) 16px,
-			calc(var(--tear-x) + 5px) 24px,
-			calc(var(--tear-x) + 14px) 38px,
-			calc(var(--tear-x) + 13px) 22px,
-			calc(var(--tear-x) + 17px) 12px,
-			calc(var(--tear-x) + 12px) 0,
+			calc(var(--tear-x) + 9px * var(--tear)) calc(16px * var(--tear)),
+			calc(var(--tear-x) + 5px * var(--tear)) calc(24px * var(--tear)),
+			calc(var(--tear-x) + 14px * var(--tear)) calc(38px * var(--tear)),
+			calc(var(--tear-x) + 13px * var(--tear)) calc(22px * var(--tear)),
+			calc(var(--tear-x) + 17px * var(--tear)) calc(12px * var(--tear)),
+			calc(var(--tear-x) + 12px * var(--tear)) 0,
 			calc(100% - 70px * var(--corner)) 0,
 			calc(100% - 52px * var(--corner)) calc(10px * var(--corner)),
 			calc(100% - 38px * var(--corner)) calc(7px * var(--corner)),
 			calc(100% - 24px * var(--corner)) calc(22px * var(--corner)),
 			calc(100% - 10px * var(--corner)) calc(26px * var(--corner)),
 			100% calc(48px * var(--corner)),
-			/* or the tear in from the right edge */ 100% calc(var(--tear-y) - 1px),
-			calc(100% - 13px * var(--right-tear)) var(--tear-y),
-			calc(100% - 24px * var(--right-tear)) calc(var(--tear-y) + 3px),
-			calc(100% - 40px * var(--right-tear)) calc(var(--tear-y) + 2px),
-			calc(100% - 22px * var(--right-tear)) calc(var(--tear-y) + 9px),
-			calc(100% - 14px * var(--right-tear)) calc(var(--tear-y) + 7px),
-			100% calc(var(--tear-y) + 10px),
+			/* or the tear in from the right edge */ 100% calc(var(--tear-y) - 1px * var(--tear)),
+			calc(100% - 13px * var(--right-tear) * var(--tear)) var(--tear-y),
+			calc(100% - 24px * var(--right-tear) * var(--tear)) calc(var(--tear-y) + 3px * var(--tear)),
+			calc(100% - 40px * var(--right-tear) * var(--tear)) calc(var(--tear-y) + 2px * var(--tear)),
+			calc(100% - 22px * var(--right-tear) * var(--tear)) calc(var(--tear-y) + 9px * var(--tear)),
+			calc(100% - 14px * var(--right-tear) * var(--tear)) calc(var(--tear-y) + 7px * var(--tear)),
+			100% calc(var(--tear-y) + 10px * var(--tear)),
 			100% 100%,
 			calc(58px * var(--corner)) 100%,
 			calc(44px * var(--corner)) calc(100% - 12px * var(--corner)),
 			calc(26px * var(--corner)) calc(100% - 8px * var(--corner)),
 			calc(12px * var(--corner)) calc(100% - 22px * var(--corner)),
 			0 calc(100% - 30px * var(--corner)),
-			/* a tear in from the left edge */ 0 calc(var(--tear-y) + 10px),
-			calc(14px * var(--left-tear)) calc(var(--tear-y) + 7px),
-			calc(22px * var(--left-tear)) calc(var(--tear-y) + 9px),
-			calc(40px * var(--left-tear)) calc(var(--tear-y) + 2px),
-			calc(24px * var(--left-tear)) calc(var(--tear-y) + 3px),
-			calc(13px * var(--left-tear)) var(--tear-y),
-			0 calc(var(--tear-y) - 1px)
+			/* a tear in from the left edge */ 0 calc(var(--tear-y) + 10px * var(--tear)),
+			calc(14px * var(--left-tear) * var(--tear)) calc(var(--tear-y) + 7px * var(--tear)),
+			calc(22px * var(--left-tear) * var(--tear)) calc(var(--tear-y) + 9px * var(--tear)),
+			calc(40px * var(--left-tear) * var(--tear)) calc(var(--tear-y) + 2px * var(--tear)),
+			calc(24px * var(--left-tear) * var(--tear)) calc(var(--tear-y) + 3px * var(--tear)),
+			calc(13px * var(--left-tear) * var(--tear)) var(--tear-y),
+			0 calc(var(--tear-y) - 1px * var(--tear))
 		);
 	}
 	.notice-content {

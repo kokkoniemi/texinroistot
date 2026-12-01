@@ -30,7 +30,7 @@
 	<header class="site-header">
 		<div class="header-inner">
 			<a class="brand" href="/">
-				<img src="/tex-logo.jpg" alt="" class="brand-logo" />
+				<img src="/tex-logo-header.jpg" alt="" class="brand-logo" />
 				<span class="brand-text">
 					<span class="brand-title">Texin roistot</span>
 					<span class="brand-subtitle"
@@ -77,6 +77,38 @@
 		<!-- the displacement moves whole pixels, which leaves a stair-stepped edge:
 		     a slight blur smooths it out -->
 		<feGaussianBlur in="frayed" stdDeviation="0.6" />
+	</filter>
+	<!-- the front page's sheet is folded across about halfway down, and the
+	     print breaks at the fold (filter: url(#fold-break)): a narrow strip just
+	     above it is shifted and turned a little, so the letters on the fold
+	     break while the picture above stays straight. The displacement map is
+	     grey (no shift) except in that strip: a sideways shift with a
+	     left-to-right slope (the turn); sizes in parts of the element -->
+	<filter
+		id="fold-break"
+		primitiveUnits="objectBoundingBox"
+		color-interpolation-filters="sRGB"
+		x="-0.02"
+		y="-0.02"
+		width="1.04"
+		height="1.04"
+	>
+		<feImage
+			href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='rgb(158,98,128)'/%3E%3Cstop offset='1' stop-color='rgb(158,158,128)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' fill='rgb(128,128,128)'/%3E%3Crect y='47.4' width='100' height='1.9' fill='url(%23g)'/%3E%3C/svg%3E"
+			x="-0.02"
+			y="-0.02"
+			width="1.04"
+			height="1.04"
+			preserveAspectRatio="none"
+			result="map"
+		/>
+		<feDisplacementMap
+			in="SourceGraphic"
+			in2="map"
+			scale="0.012"
+			xChannelSelector="R"
+			yChannelSelector="G"
+		/>
 	</filter>
 </svg>
 
@@ -236,8 +268,8 @@
 		}
 
 		.brand-logo {
-			width: 44px;
-			height: 44px;
+			width: 58px;
+			height: 58px;
 		}
 
 		.brand-title {
