@@ -23,9 +23,18 @@
 	<title>Texin roistot -tietokanta</title>
 </svelte:head>
 
-<PaperNotice>
+<PaperNotice folds="/paper-folds-front-light.webp" foldsOver>
 	<section class="page-front">
-		<img src="/tex-logo.jpg" class="front-logo" alt="Kuva Tex Willeristä" />
+		<figure class="front-figure">
+			<img
+				src="/tex-smack.webp"
+				class="front-logo"
+				width="900"
+				height="466"
+				alt="Sarjakuvaruutu: Tex Willer lyö vanginvartijaa"
+			/>
+			<figcaption>© Fabio Civitelli</figcaption>
+		</figure>
 		<h1>Texin roistot -tietokanta</h1>
 
 		<p class="counts-intro">Tex Willer -sarjakuvan tietokannassa on</p>
@@ -45,13 +54,29 @@
 		text-align: center;
 	}
 
+	/* a comic panel in its own shape, as wide as the paper allows, with the
+	   artist's credit under its lower right corner */
+	.front-figure {
+		max-width: 30rem;
+		margin: 0 auto;
+		/* centre the panel itself: the fingers reaching past its right border
+		   take about 1.6% of the picture's width, so it moves right by half that */
+		transform: translateX(0.8%);
+	}
+
+	.front-figure figcaption {
+		margin-top: 0.2rem;
+		/* ends at the panel's right border, inside the fingers that reach past it */
+		padding-right: 1.6%;
+		text-align: right;
+		font-size: 0.75rem;
+		font-style: italic;
+	}
+
 	.front-logo {
-		width: 150px;
-		height: 150px;
-		border-radius: 50%;
-		border: 3px solid var(--gold);
-		box-shadow: 0 0 0 4px var(--leather);
-		object-fit: cover;
+		display: block;
+		width: 100%;
+		height: auto;
 		/* blend the white drawing paper into the notice's paper */
 		filter: sepia(0.6);
 	}

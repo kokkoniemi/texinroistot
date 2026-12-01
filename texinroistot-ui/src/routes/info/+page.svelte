@@ -5,10 +5,10 @@
 	let feedbackOpen = false;
 
 	const paragraphs = [
-		'Tietokanta sisältää kaikki Tex Willer -sarjakuvassa ennen vuotta 2020 Suomessa julkaistut tarinat. Roistoista on huomioitu kaikki ne, joiden nimi tai kutsumanimi on mainittu tarinassa. Jokaiselle roistolle on määritelty rooli, eli millä agendalla kelmi on tarinassa liikkunut. Kohtalo-kenttään on kirjoitettu mitä lurjukselle on ko. tarinassa tapahtunut. Jos kohtalo ei selviä tarinassa, sitä ei ole määritelty. Roiston nimi tarinassa on se, millä nimellä juuri siinä tarinassa roistoa on kutsuttu.',
+		'Tietokanta sisältää kaikki Tex Willer -sarjakuvassa ennen vuotta 2020 Suomessa julkaistut tarinat. Roistoista on huomioitu kaikki ne, joiden nimi tai kutsumanimi on mainittu tarinassa. Jokaiselle roistolle on määritelty rooli, eli millä agendalla kelmi on tarinassa liikkunut. Kohtalo-kenttään on kirjoitettu mitä lurjukselle on ko. tarinassa tapahtunut. Jos kohtalo ei selviä tarinassa, sitä ei ole määritelty. Roiston nimi tarinassa on se, millä nimellä juuri siinä tarinassa roistoa on kutsuttu. Joillakin lieroilla voi olla erilainen kutsumanimi suomennoksesta riippuen. Nimet tähän tietokantaan on poimittu siitä painoksesta, joka minulla on ollut käytettävissä.',
 		'Tämä tilasto on täysin subjektiivinen, yhden henkilön näkemys. Roistoksi on määritelty kaikki ne, jotka ovat rikollisia tai vastustavat ystäviämme tarinassa. Osa rikollisista on jo parantanut tapansa ja toimii tarinassa ystäviemme puolella, mutta on silti päätynyt tilastoon. Jos konnan nimi on mainittu tarinassa, mutta maininnasta ei selviä, onko ko. henkilö rikollinen, häntä ei ole merkitty tilastoon. Tällaisia henkilöitä ovat esimerkiksi monet historialliset intiaanipäälliköt, kuten Geronimo, Victorio ym.',
 		'Miksi tietokanta ei sisällä 2020-luvun tarinoita? Tex Willer -tarinoiden taso on valitettavasti laskenut 1990-luvulta saakka. Isä ja poika Bonellin kuolema, Nizzin tarinoiden tason lasku ja Bosellin tulo pääkirjoittajaksi ovat muuttaneet sarjakuvaa liikaa. Viime vuosina tarinoita on julkaistu eri formaateissa niin paljon, että johonkin piti vetää raja. Siksi rajasin tilaston vuoteen 2020. Ehkä joskus joku jatkaa tätä tilastoa – quién sabe?',
-		'Tarinoiden tietoihin olen saanut lähteeksi Janne Viitalan ylläpitämän tietokannan. Sivuston teknisestä toteutuksesta on vastannut Mikko K. Kiitos!'
+		'Tarinoiden tietoihin olen saanut lähteeksi Janne Viitalan ylläpitämän tietokannan. Sivuston teknisestä toteutuksesta on vastannut Mikko Kokkoniemi. Kiitos!'
 	];
 
 	const permissionNote = 'P.S. Kysy lupa, jos käytät tämän tietokannan tietoja.';
@@ -37,7 +37,14 @@
 <section class="info-page">
 	<!-- Wide screens: the whole text on one torn paper notice, as on the front page. -->
 	<div class="info-whole">
-		<PaperNotice maxWidth="46rem" tornCorners={false}>
+		<!-- the usual folds with the left vertical one moved right, off the
+		     paper's edge (static/paper-folds-info-light.webp) -->
+		<PaperNotice
+			maxWidth="46rem"
+			tornCorners={false}
+			tearSize={0.5}
+			folds="/paper-folds-info-light.webp"
+		>
 			<article class="info-text">
 				<h2>Texin roistot -tietokanta</h2>
 				{#each paragraphs as paragraph, index (index)}
@@ -60,7 +67,14 @@
 	     signature and the feedback line on the last. -->
 	<div class="info-split">
 		{#each paragraphs as paragraph, index (index)}
-			<PaperNotice maxWidth="46rem" tornCorners={false} {...papers[index % papers.length]}>
+			<!-- the vertical fold moved left, nearer the middle of a narrow paper -->
+			<PaperNotice
+				maxWidth="46rem"
+				tornCorners={false}
+				foldsX="60%"
+				tearSize={0.5}
+				{...papers[index % papers.length]}
+			>
 				<article class="info-text">
 					{#if index === 0}
 						<h2>Texin roistot -tietokanta</h2>

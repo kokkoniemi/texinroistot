@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" preserveAspectRatio="xMidYMid slice">
+	<!--
+		Fold creases for the front page sheet: folded once each way, so one vertical and one horizontal crease near the middle, stretched over it. The creases are not drawn
+		as lines: they are ridges in a height map (sharp crease + wider bend +
+		a little crumple), lit from the top left. Shadowed sides come out as
+		transparent brown and lit sides as transparent white, so the layer can
+		sit over any paper colour. Grime collects in broken patches along them.
+	-->
+	<defs>
+		<filter id="lit" filterUnits="userSpaceOnUse" x="0" y="0" width="1800" height="1000" color-interpolation-filters="sRGB">
+			<!-- bend the fold lines so they wander instead of running straight -->
+			<feTurbulence type="fractalNoise" baseFrequency="0.009" numOctaves="4" seed="7" result="wob" />
+			<feDisplacementMap in="SourceAlpha" in2="wob" scale="34" xChannelSelector="R" yChannelSelector="G" result="lines" />
+			<!-- crease profile: a sharp edge on a wider bend -->
+			<feGaussianBlur in="lines" stdDeviation="1.6" result="sharp" />
+			<feGaussianBlur in="lines" stdDeviation="9" result="wide" />
+			<feComposite in="sharp" in2="wide" operator="arithmetic" k2="0.25" k3="2.2" result="fold" />
+			<!-- slight crumple over the whole sheet -->
+			<feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="4" seed="3" result="noise" />
+			<feComposite in="fold" in2="noise" operator="arithmetic" k2="1" k3="0.05" result="height" />
+			<feDiffuseLighting in="height" surfaceScale="5" diffuseConstant="1" lighting-color="#ffffff" result="light">
+				<feDistantLight azimuth="225" elevation="50" />
+			</feDiffuseLighting>
+			<!-- flat paper lights to ~0.766: below that is shadow, above it highlight -->
+			<feColorMatrix in="light" values="0 0 0 0 0.3  0 0 0 0 0.2  0 0 0 0 0.08  -1.15 0 0 0 0.88" result="shade" />
+			<feColorMatrix in="light" values="0 0 0 0 1  0 0 0 0 0.99  0 0 0 0 0.95  1.05 0 0 0 -0.8" result="shine" />
+			<feMerge>
+				<feMergeNode in="shade" />
+				<feMergeNode in="shine" />
+			</feMerge>
+		</filter>
+		<!-- the same crease lighting without the sheet crumple, for a single fold -->
+		<filter id="lit-fold" filterUnits="userSpaceOnUse" x="0" y="0" width="1800" height="1000" color-interpolation-filters="sRGB">
+			<feTurbulence type="fractalNoise" baseFrequency="0.009" numOctaves="4" seed="7" result="wob" />
+			<feDisplacementMap in="SourceAlpha" in2="wob" scale="34" xChannelSelector="R" yChannelSelector="G" result="lines" />
+			<feGaussianBlur in="lines" stdDeviation="1.6" result="sharp" />
+			<feGaussianBlur in="lines" stdDeviation="9" result="wide" />
+			<feComposite in="sharp" in2="wide" operator="arithmetic" k2="0.25" k3="2.2" result="height" />
+			<feDiffuseLighting in="height" surfaceScale="5" diffuseConstant="1" lighting-color="#ffffff" result="light">
+				<feDistantLight azimuth="225" elevation="50" />
+			</feDiffuseLighting>
+			<feColorMatrix in="light" values="0 0 0 0 0.3  0 0 0 0 0.2  0 0 0 0 0.08  -1.15 0 0 0 0.88" result="shade" />
+			<feColorMatrix in="light" values="0 0 0 0 1  0 0 0 0 0.99  0 0 0 0 0.95  1.05 0 0 0 -0.8" result="shine" />
+			<feMerge>
+				<feMergeNode in="shade" />
+				<feMergeNode in="shine" />
+			</feMerge>
+		</filter>
+		<!--
+			Broad, gentle bulges where the paper does not lie flat between folds:
+			a soft highlight on the upper left and shadow on the lower right of
+			each dome. Plain gradients (not filter lighting) so they look the same
+			at every rendered size, including narrow phone screens.
+		-->
+		<radialGradient id="bulgeLight" cx="0.4" cy="0.36" r="0.34">
+			<stop offset="0" stop-color="#fffaf0" stop-opacity="0.32" />
+			<stop offset="1" stop-color="#fffaf0" stop-opacity="0" />
+		</radialGradient>
+		<radialGradient id="bulgeShade" cx="0.6" cy="0.64" r="0.34">
+			<stop offset="0" stop-color="#4d3414" stop-opacity="0.11" />
+			<stop offset="1" stop-color="#4d3414" stop-opacity="0" />
+		</radialGradient>
+		<filter id="grime" filterUnits="userSpaceOnUse" x="0" y="0" width="1800" height="1000" color-interpolation-filters="sRGB">
+			<feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="4" seed="19" result="n" />
+			<feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -11 0 0 0 5.6" result="blots" />
+			<feTurbulence type="fractalNoise" baseFrequency="0.009" numOctaves="4" seed="7" result="wob" />
+			<feDisplacementMap in="SourceGraphic" in2="wob" scale="34" xChannelSelector="R" yChannelSelector="G" result="bent" />
+			<feGaussianBlur in="bent" stdDeviation="3" result="soft" />
+			<feComposite in="soft" in2="blots" operator="in" />
+		</filter>
+		<!-- patchy mask: folds are pressed harder in some places and fade out in others -->
+		<filter id="patch" filterUnits="userSpaceOnUse" x="0" y="0" width="1800" height="1000" color-interpolation-filters="sRGB">
+			<feTurbulence type="fractalNoise" baseFrequency="0.0035" numOctaves="3" seed="27" />
+			<feColorMatrix values="2.4 0 0 0 -0.75  2.4 0 0 0 -0.75  2.4 0 0 0 -0.75  0 0 0 0 1" />
+		</filter>
+		<mask id="patchy" maskUnits="userSpaceOnUse" x="0" y="0" width="1800" height="1000">
+			<rect width="1800" height="1000" filter="url(#patch)" />
+		</mask>
+		<!-- a gentler fade for the other folds: they get stronger and weaker along
+		     their length (about half to full strength) but never disappear -->
+		<filter id="patch-soft" filterUnits="userSpaceOnUse" x="0" y="0" width="1800" height="1000" color-interpolation-filters="sRGB">
+			<feTurbulence type="fractalNoise" baseFrequency="0.005" numOctaves="3" seed="41" />
+			<feColorMatrix values="1.5 0 0 0 -0.08  1.5 0 0 0 -0.08  1.5 0 0 0 -0.08  0 0 0 0 1" result="raw" />
+			<feComponentTransfer>
+				<feFuncR type="linear" slope="0.55" intercept="0.45" />
+				<feFuncG type="linear" slope="0.55" intercept="0.45" />
+				<feFuncB type="linear" slope="0.55" intercept="0.45" />
+			</feComponentTransfer>
+		</filter>
+		<mask id="patchy-soft" maskUnits="userSpaceOnUse" x="0" y="0" width="1800" height="1000">
+			<rect width="1800" height="1000" filter="url(#patch-soft)" />
+		</mask>
+	</defs>
+
+	<!-- bulges: the four panels between the two folds bowing up unevenly (the
+	     middle of the image is what shows on the front page's paper) -->
+	<g>
+		<ellipse cx="680" cy="250" rx="300" ry="220" fill="url(#bulgeShade)" />
+		<ellipse cx="680" cy="250" rx="300" ry="220" fill="url(#bulgeLight)" />
+		<ellipse cx="1160" cy="760" rx="320" ry="230" fill="url(#bulgeShade)" />
+		<ellipse cx="1160" cy="760" rx="320" ry="230" fill="url(#bulgeLight)" />
+		<ellipse cx="660" cy="770" rx="280" ry="200" fill="url(#bulgeShade)" opacity="0.7" />
+		<ellipse cx="660" cy="770" rx="280" ry="200" fill="url(#bulgeLight)" opacity="0.7" />
+		<ellipse cx="1170" cy="240" rx="300" ry="200" fill="url(#bulgeShade)" opacity="0.8" />
+		<ellipse cx="1170" cy="240" rx="300" ry="200" fill="url(#bulgeLight)" opacity="0.8" />
+	</g>
+	<!-- the vertical fold a little right of the middle and the horizontal fold a
+	     little above it, with short crinkles where they cross -->
+	<g>
+		<g mask="url(#patchy)" filter="url(#grime)" fill="none" stroke="#5a3a14" stroke-opacity="0.17" stroke-width="9">
+			<polyline points="918,0 912,250 915,500 906,750 902,1000" />
+			<polyline points="0,478 450,486 900,492 1350,499 1800,506" />
+		</g>
+		<g filter="url(#lit)" fill="none" stroke="#000" stroke-linejoin="round">
+			<polyline points="918,0 916,120 912,250 915,380 915,500 910,620 906,750 904,880 902,1000" stroke-width="1.8" />
+			<polyline points="0,478 220,483 450,486 680,489 900,492 1120,497 1350,499 1580,503 1800,506" stroke-width="1.8" />
+			<path d="M 880 465 L 948 520 M 940 462 L 890 522" stroke-width="0.9" />
+		</g>
+	</g>
+</svg>
