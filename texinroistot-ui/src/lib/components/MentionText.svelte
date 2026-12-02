@@ -15,16 +15,39 @@
 	const dispatch = createEventDispatcher<{ mention: string }>();
 
 	$: segments = firstMentions(mentionSegments(text, targets, selfKey), linkedBefore);
+
+	// A link is a button, and a line may break between a button and the comma
+	// after it ("Jim Vernonin, John Rackamin"): the punctuation right after a
+	// link goes with it, so it stays on the link's line.
+	type Piece = { text: string; italic: boolean; mention?: string; tail?: string };
+	$: pieces = segments.reduce<Piece[]>((all, segment) => {
+		const previous = all[all.length - 1];
+		if (previous?.mention && !segment.mention) {
+			const tail = segment.text.match(/^[,.;:!?)”"'»]+/u)?.[0] ?? '';
+			if (tail) {
+				previous.tail = tail;
+				const rest = segment.text.slice(tail.length);
+				if (rest) all.push({ text: rest, italic: segment.italic });
+				return all;
+			}
+		}
+		all.push({ text: segment.text, italic: segment.italic, mention: segment.mention });
+		return all;
+	}, []);
 </script>
 
-{#each segments as segment, index (index)}{#if segment.mention}{@const key = segment.mention}<button
-			type="button"
-			class="mention-link"
-			on:click={() => dispatch('mention', key)}
-			>{#if segment.italic}<em>{segment.text}</em>{:else}{segment.text}{/if}</button
-		>{:else if segment.italic}<em>{segment.text}</em>{:else}{segment.text}{/if}{/each}
+{#each pieces as piece, index (index)}{#if piece.mention}{@const key = piece.mention}<span
+			class="mention-with-tail"
+			><button type="button" class="mention-link" on:click={() => dispatch('mention', key)}
+				>{#if piece.italic}<em>{piece.text}</em>{:else}{piece.text}{/if}</button
+			>{piece.tail ?? ''}</span
+		>{:else if piece.italic}<em>{piece.text}</em>{:else}{piece.text}{/if}{/each}
 
 <style>
+	.mention-with-tail {
+		white-space: nowrap;
+	}
+
 	.mention-link {
 		border: 0;
 		padding: 0;

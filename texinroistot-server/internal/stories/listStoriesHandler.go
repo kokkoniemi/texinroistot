@@ -15,7 +15,7 @@ const (
 	defaultSort              = "random"
 	defaultYear              = 0
 	defaultPage              = 1
-	defaultPageSize          = 25
+	defaultPageSize          = 24
 	maxPageSize              = 100
 )
 

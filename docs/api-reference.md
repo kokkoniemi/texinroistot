@@ -52,7 +52,7 @@ Query params:
 - `page`: positive integer
   - default: `1`
 - `pageSize`: positive integer, max `100`
-  - default: `25`
+  - default: `24`
 
 Response shape:
 
@@ -62,8 +62,8 @@ Response shape:
   "meta": {
     "total": 4100,
     "page": 1,
-    "pageSize": 25,
-    "totalPages": 164
+    "pageSize": 24,
+    "totalPages": 171
   },
   "filters": {
     "publication": "perus_fi",
@@ -113,7 +113,7 @@ Query params:
 - `page`: positive integer
   - default: `1`
 - `pageSize`: positive integer, max `100`
-  - default: `25`
+  - default: `24`
 
 Response shape:
 
@@ -123,8 +123,8 @@ Response shape:
   "meta": {
     "total": 5800,
     "page": 1,
-    "pageSize": 25,
-    "totalPages": 232
+    "pageSize": 24,
+    "totalPages": 242
   },
   "filters": {
     "publication": "fi",

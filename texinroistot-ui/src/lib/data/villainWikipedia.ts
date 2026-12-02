@@ -501,6 +501,23 @@ const entries: Entry[] = [
 		label: 'Kuka oli oikea Bannackin sheriffi ja Viattomien koplan pomo?'
 	},
 	{
+		names: ['Bob Lee'],
+		url: 'https://wildwesthistory.org/blog-wild-bunch-circulars.html',
+		label: 'Kuka oli oikea Bob Lee?'
+	},
+	{
+		// "Deal Charley" of the Wild Bunch (Hurja kopla): Orlando "Deaf Charlie" Hanks
+		names: ['Deal Charley'],
+		url: 'https://www.pcmaf.org/post/deaf-charlie-aka-orlando-hanks',
+		label: 'Kuka oli oikea Deaf Charlie?'
+	},
+	{
+		names: ['Mickey Finn'],
+		// the page scrolled to its section on the Chicago saloon keeper
+		url: 'https://en.wikipedia.org/wiki/Mickey_Finn_(drugs)#:~:text=Michael%20%22Mickey%22%20Finn',
+		label: 'Kuka oli oikea Mickey Finn?'
+	},
+	{
 		names: ['de Lafayette'],
 		rank: 'Paroni',
 		url: 'https://en.wikipedia.org/wiki/Baron_Samedi',
@@ -508,7 +525,8 @@ const entries: Entry[] = [
 	},
 	{
 		names: ['Charley Harrison'],
-		url: 'https://sites.rootsweb.com/~wytttp/black_sheep/duncan_blackburn.htm',
+		// the outlaw list scrolled to Duncan “Tom” Blackburn
+		url: 'https://www.legendsofamerica.com/outlaw-list-b/#:~:text=Duncan%20%E2%80%9CTom%E2%80%9D%20Blackburn',
 		label: 'Kuka oli oikea Tom Blackburn?',
 		also: [
 			{

@@ -16,7 +16,7 @@
 		openInOwnWindow,
 		publicationSummaryFromPublications
 	} from '$lib/listing/shared';
-	import { handOverPopupStep, popupBack, pushPopupStep } from '$lib/popupHistory';
+	import { handOverPopupStep, popupBack, resumePopupStep } from '$lib/popupHistory';
 	import type { Story } from '$lib/types';
 	import StoryTitle from './StoryTitle.svelte';
 
@@ -54,7 +54,7 @@
 
 	function selectStory(story: Story): void {
 		scrollPositions.set(loadStories, popup.scrollTop);
-		// the story card opened next takes over this list's history entry
+		// the list keeps its history entry for when the story card goes back to it
 		handOverPopupStep(historyDepth);
 		dispatch('selectStory', story);
 	}
@@ -67,7 +67,7 @@
 	}
 
 	onMount(async () => {
-		historyDepth = pushPopupStep(() => dispatch('close'));
+		historyDepth = resumePopupStep(() => dispatch('close'));
 		closeButton.focus({ preventScroll: true });
 		try {
 			const loaded = loadedStories.get(loadStories) ?? (await loadStories());
