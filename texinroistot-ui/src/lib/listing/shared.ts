@@ -715,6 +715,11 @@ function mentionNames(
 			firstNamesAlone.delete(ranked);
 		}
 	}
+	// a nickname with the last name is a full name of its own: "Big Ben
+	// Berriesin" (Big Ben, Ben Berries)
+	for (const nickname of trimmed(appearance?.nicknames)) {
+		for (const lastName of lastNames) names.add(`${nickname} ${lastName}`);
+	}
 	// a villain known only by a title is named by it ("Mambon käskystä"),
 	// capitalised as in the data
 	if (names.size === 0) {
@@ -728,7 +733,29 @@ function mentionNames(
 	};
 }
 
+// The same list for the same villains: worked out once per story's villain
+// list, so the cards already showing it keep the same targets (and do not work
+// out their links again) when another story's villains arrive.
+const mentionTargetCache = new WeakMap<object, Map<string, MentionTarget[]>>();
+
 export function storyMentionTargets(
+	villains: Array<VillainForTitle & { hash: string }>,
+	storyHash: string
+): MentionTarget[] {
+	let byStory = mentionTargetCache.get(villains);
+	if (!byStory) {
+		byStory = new Map();
+		mentionTargetCache.set(villains, byStory);
+	}
+	let targets = byStory.get(storyHash);
+	if (!targets) {
+		targets = buildMentionTargets(villains, storyHash);
+		byStory.set(storyHash, targets);
+	}
+	return targets;
+}
+
+function buildMentionTargets(
 	villains: Array<VillainForTitle & { hash: string }>,
 	storyHash: string
 ): MentionTarget[] {
@@ -961,22 +988,53 @@ function inflectedForm(stem: string): string {
 	return `${escapeRegExp(stem)}${ending}`;
 }
 
+// A name with every capitalised word in any inflected form, as a pattern
+// source: "Ison Joen" is "Iso Joe"; a title in lower case before a name is not
+// inflected ("sheriffiksi Amos Balderin" is Amos Balder). Built once per name:
+// building the patterns was most of the work of linking the names in a list
+// of cards, which a phone did slowly.
+const inflectedSources = new Map<string, string>();
+function inflectedName(name: string): string {
+	let source = inflectedSources.get(name);
+	if (source === undefined) {
+		const words = name.split(' ');
+		source = words
+			.map((word, index) =>
+				index < words.length - 1 && /^\p{Ll}/u.test(word)
+					? escapeRegExp(word)
+					: `(?:${wordStems(word).map(inflectedForm).join('|')})`
+			)
+			.join(' ');
+		inflectedSources.set(name, source);
+	}
+	return source;
+}
+
+// The mention of a name in a text (see mentionSegments), one pattern per name.
+const mentionPatterns = new Map<string, RegExp>();
+function mentionPattern(name: string): RegExp {
+	let pattern = mentionPatterns.get(name);
+	if (!pattern) {
+		pattern = new RegExp(`(^|[^\\p{L}])(${inflectedName(name)})(?![\\p{L}])`, 'gu');
+		mentionPatterns.set(name, pattern);
+	}
+	return pattern;
+}
+
 // Whether a text names someone by the name, inflected, and not as the start of
-// a longer name ("Ben Colbertin" does not name Ben).
+// a longer name ("Ben Colbertin" does not name Ben), nor a place ("San
+// Estebanin linnoitus").
+const namedAlonePatterns = new Map<string, RegExp>();
 function namedAlone(text: string, name: string): boolean {
-	const words = name.split(' ');
-	const inflected = words
-		.map((word, index) =>
-			index < words.length - 1 && /^\p{Ll}/u.test(word)
-				? escapeRegExp(word)
-				: `(?:${wordStems(word).map(inflectedForm).join('|')})`
-		)
-		.join(' ');
-	// nor a place ("San Estebanin linnoitus")
-	return new RegExp(
-		`(^|[^\\p{L}])(?<!(?:San|Santa|Fort)\\s+)${inflected}(?![\\p{L}'])(?!\\s+\\p{Lu})`,
-		'u'
-	).test(text);
+	let pattern = namedAlonePatterns.get(name);
+	if (!pattern) {
+		pattern = new RegExp(
+			`(^|[^\\p{L}])(?<!(?:San|Santa|Fort)\\s+)${inflectedName(name)}(?![\\p{L}'])(?!\\s+\\p{Lu})`,
+			'u'
+		);
+		namedAlonePatterns.set(name, pattern);
+	}
+	return pattern.test(text);
 }
 
 function escapeRegExp(value: string): string {
@@ -988,7 +1046,31 @@ function escapeRegExp(value: string): string {
 // ending ("Pattermanille", "Ducaux'n"); the whole inflected word is the
 // mention. Longer names win over shorter ones they contain, and a name shared
 // by several villains is not linked, since it could mean either.
+// A card's texts are split once for a story's villains: the same text of the
+// same villain gives the same segments when the card is drawn again (the
+// segments are not to be changed by the caller).
+const mentionSegmentCache = new WeakMap<MentionTarget[], Map<string, MentionSegment[]>>();
+
 export function mentionSegments(
+	text: string,
+	targets: MentionTarget[],
+	selfKey: string
+): MentionSegment[] {
+	let byText = mentionSegmentCache.get(targets);
+	if (!byText) {
+		byText = new Map();
+		mentionSegmentCache.set(targets, byText);
+	}
+	const cacheKey = `${selfKey}\n${text}`;
+	let segments = byText.get(cacheKey);
+	if (!segments) {
+		segments = computeMentionSegments(text, targets, selfKey);
+		byText.set(cacheKey, segments);
+	}
+	return segments;
+}
+
+function computeMentionSegments(
 	text: string,
 	targets: MentionTarget[],
 	selfKey: string
@@ -1059,6 +1141,12 @@ export function mentionSegments(
 		// ("Joen ja Tomin rikostoveri": the Tom whose text is "Joen kaveri"), or
 		// else the villain whose text this is
 		const plainText = text.replace(/<\/?i>/g, '');
+		// (only worth the comparing when the name is in this text at all)
+		const pattern = mentionPattern(name);
+		pattern.lastIndex = 0;
+		const appears = pattern.test(plainText);
+		pattern.lastIndex = 0;
+		if (!appears) return null;
 		const named = targets
 			.filter((target) => !keys.has(target.key) && target.key !== selfKey)
 			.flatMap((target) => target.names)
@@ -1159,21 +1247,17 @@ export function mentionSegments(
 	const segments: MentionSegment[] = [];
 	for (const segment of italicSegments(text)) {
 		const taken: Array<{ start: number; end: number; key: string }> = [];
+		const lowerText = segment.text.toLowerCase();
 		// an italic text is a title or the name of a group, not the villain:
 		// "Kobran hampaat" is a gang, not Kobra
 		for (const { name, key: owner, relative } of segment.italic ? [] : names) {
-			// every capitalised word of a name may be inflected: "Ison Joen" is "Iso
-			// Joe"; a title in lower case before a name is not ("sheriffiksi Amos
-			// Balderin" is Amos Balder)
-			const words = name.split(' ');
-			const inflected = words
-				.map((word, index) =>
-					index < words.length - 1 && /^\p{Ll}/u.test(word)
-						? escapeRegExp(word)
-						: `(?:${wordStems(word).map(inflectedForm).join('|')})`
-				)
-				.join(' ');
-			const pattern = new RegExp(`(^|[^\\p{L}])(${inflected})(?![\\p{L}])`, 'gu');
+			// a quick look first: a name whose first two letters are nowhere in the
+			// text cannot be in it (its inflected forms keep them: "Susi", "Suden")
+			if (!lowerText.includes(name.slice(0, 2).toLowerCase())) continue;
+			// every capitalised word of a name may be inflected (see inflectedName);
+			// the shared pattern starts each search from the beginning
+			const pattern = mentionPattern(name);
+			pattern.lastIndex = 0;
 			for (const match of segment.text.matchAll(pattern)) {
 				const start = (match.index ?? 0) + match[1].length;
 				const end = start + match[2].length;

@@ -59,7 +59,7 @@
 	};
 
 	let villains: Villain[] = [];
-	let meta: Meta = { total: 0, page: 1, pageSize: 25, totalPages: 0 };
+	let meta: Meta = { total: 0, page: 1, pageSize: 24, totalPages: 0 };
 	let filters: Filters = { publication: 'fi', sort: defaultSortOption, q: '' };
 	let hasPrev = false;
 	let hasNext = false;
@@ -119,7 +119,7 @@
 	});
 
 	$: villains = data.villains ?? [];
-	$: meta = data.meta ?? { total: 0, page: 1, pageSize: 25, totalPages: 0 };
+	$: meta = data.meta ?? { total: 0, page: 1, pageSize: 24, totalPages: 0 };
 	$: filters = data.filters ?? { publication: 'fi', sort: defaultSortOption, q: '' };
 	$: selectedSort = sortOptions.some((option) => option.value === filters.sort)
 		? filters.sort

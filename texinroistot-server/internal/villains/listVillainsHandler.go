@@ -14,7 +14,7 @@ const (
 	defaultPublicationFilter = "fi"
 	defaultSort              = "random"
 	defaultPage              = 1
-	defaultPageSize          = 25
+	defaultPageSize          = 24
 	maxPageSize              = 100
 )
 

@@ -91,7 +91,7 @@
 	];
 
 	let stories: Story[] = [];
-	let meta: Meta = { total: 0, page: 1, pageSize: 25, totalPages: 0 };
+	let meta: Meta = { total: 0, page: 1, pageSize: 24, totalPages: 0 };
 	let filters: Filters = defaultFilters;
 	let hasPrev = false;
 	let hasNext = false;
@@ -122,7 +122,7 @@
 	let pageTokens: PaginationToken[] = [];
 
 	$: stories = data.stories ?? [];
-	$: meta = data.meta ?? { total: 0, page: 1, pageSize: 25, totalPages: 0 };
+	$: meta = data.meta ?? { total: 0, page: 1, pageSize: 24, totalPages: 0 };
 	$: filters = data.filters ?? defaultFilters;
 	$: seed = filters.sort === 'random' && filters.seed ? filters.seed : undefined;
 	$: sortOptions =

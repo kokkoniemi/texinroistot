@@ -123,7 +123,9 @@
 
 	function close(): void {
 		closing = true;
-		popupBackBelow(openDepth);
+		// a card opened from a story list closes that list's kept history entry
+		// (just below this popup's) too
+		popupBackBelow(fromList ? openDepth - 1 : openDepth);
 	}
 
 	function back(): void {
